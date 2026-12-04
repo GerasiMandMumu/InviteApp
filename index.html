@@ -370,10 +370,21 @@
           Демо-режим: письмо не отправлено. Укажите <code>appsScriptUrl</code>,
           <code>formEndpoint</code> или <code>web3formsKey</code> в <code>CONFIG</code>.
         </p>
-        <a class="manual-link" id="manual-done" hidden>Отправить письмо вручную</a>
+        <a class="manual-link" id="manual-done" hidden>Письмо не пришло? Отправить вручную</a>
       </section>
     </div>
   </main>
+
+  <!-- Apps Script is submitted through a real form: this never triggers CORS
+       checks and does not care that the redirect target may be unreachable. -->
+  <form id="apps-form" method="POST" target="apps-sink" hidden>
+    <input type="hidden" name="event">
+    <input type="hidden" name="date">
+    <input type="hidden" name="date_readable">
+    <input type="hidden" name="page">
+    <input type="hidden" name="submitted_at">
+  </form>
+  <iframe name="apps-sink" title="Результат отправки" hidden></iframe>
 
   <script>
     "use strict";
@@ -432,6 +443,7 @@
     const demoNote = document.getElementById("demo-note");
     const manualCalendar = document.getElementById("manual-calendar");
     const manualDone = document.getElementById("manual-done");
+    const appsForm = document.getElementById("apps-form");
 
     let selectedDate = null;
 
@@ -572,7 +584,9 @@
       screenCalendar.hidden = true;
       screenDone.hidden = false;
       document.querySelector(".app").scrollTop = 0;
-      setManualLinks(false, isDemo);
+      // Apps Script delivery cannot be confirmed from the browser, so keep the
+      // manual link on the final screen as a quiet fallback.
+      setManualLinks(false, true);
     }
 
     // ---------------------------------------------------------------------
@@ -605,6 +619,20 @@
       };
     }
 
+    // A real form submit is the only way to reach Apps Script reliably from a
+    // static page: no CORS preflight, no readable response, and a failure of
+    // the redirect target (script.googleusercontent.com) cannot turn a
+    // delivered email into a JavaScript error.
+    function sendViaAppsScript(payload) {
+      appsForm.action = CONFIG.appsScriptUrl.trim();
+      appsForm.elements.event.value = payload.event;
+      appsForm.elements.date.value = payload.date;
+      appsForm.elements.date_readable.value = payload.date_readable;
+      appsForm.elements.page.value = payload.page;
+      appsForm.elements.submitted_at.value = payload.submitted_at;
+      appsForm.submit();
+    }
+
     async function submitDate(date) {
       const readableDate = formatDate(date);
       const hasFormEndpoint = CONFIG.formEndpoint.trim().length > 0 &&
@@ -625,23 +653,23 @@
       }
 
       const payload = buildPayload(date, readableDate);
+
+      if (hasAppsScript) {
+        sendViaAppsScript(payload);
+        window.setTimeout(function () {
+          showDone(readableDate, false);
+        }, DEMO_DELAY_MS);
+        return;
+      }
+
       let url;
       let body;
-      let mode = "cors";
-      let headers = {
+      const headers = {
         "Content-Type": "application/json",
         "Accept": "application/json"
       };
 
-      if (hasAppsScript) {
-        // Apps Script Web App does not answer CORS preflight requests, so the
-        // payload is sent as a "simple" text/plain request. The response is
-        // opaque: we know the request was delivered, not what it returned.
-        url = CONFIG.appsScriptUrl.trim();
-        headers = { "Content-Type": "text/plain;charset=utf-8" };
-        body = payload;
-        mode = "no-cors";
-      } else if (hasWeb3FormsKey) {
+      if (hasWeb3FormsKey) {
         url = "https://api.web3forms.com/submit";
         body = Object.assign({
           access_key: CONFIG.web3formsKey.trim(),
@@ -665,14 +693,8 @@
           method: "POST",
           headers: headers,
           body: JSON.stringify(body),
-          signal: controller.signal,
-          mode: mode
+          signal: controller.signal
         });
-
-        if (mode === "no-cors") {
-          showDone(readableDate, false);
-          return;
-        }
 
         let data = null;
         try {
