@@ -296,6 +296,22 @@
       color: var(--accent-dark);
     }
 
+    .manual-link {
+      display: block;
+      margin-top: 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .manual-link:hover { background: #eae0d7; }
+
     @media (max-width: 380px) {
       .card { padding: 26px 18px; }
       .days, .weekdays { gap: 4px; }
@@ -342,6 +358,7 @@
         <p class="selected-label" id="selected-label">Дата не выбрана</p>
         <button class="btn confirm" id="confirm" type="button" disabled>Подтвердить</button>
         <p class="status" id="status" role="status" aria-live="polite"></p>
+        <a class="manual-link" id="manual-calendar" hidden>Отправить письмо вручную</a>
       </section>
 
       <section id="screen-done" hidden>
@@ -350,9 +367,10 @@
         <p class="sub">Я записал выбранную дату. До встречи в декабре.</p>
         <p class="done-date" id="done-date"></p>
         <p class="note" id="demo-note" hidden>
-          Демо-режим: письмо не отправлено. Чтобы включить реальную отправку, укажите
+          Демо-режим: письмо не отправлено. Укажите <code>appsScriptUrl</code>,
           <code>formEndpoint</code> или <code>web3formsKey</code> в <code>CONFIG</code>.
         </p>
+        <a class="manual-link" id="manual-done" hidden>Отправить письмо вручную</a>
       </section>
     </div>
   </main>
@@ -367,13 +385,19 @@
     //    formEndpoint: "https://formspree.io/f/abcdwxyz"
     // 2) Web3Forms: get an access key by email and paste it, e.g.
     //    web3formsKey: "00000000-0000-0000-0000-000000000000"
-    // If both are empty, the app runs in demo mode and does not send email.
+    // 3) Google Apps Script Web App (works in regions where the services above
+    //    are blocked): deploy a doPost() endpoint and paste its /exec URL, e.g.
+    //    appsScriptUrl: "https://script.google.com/macros/s/AAAA.../exec"
+    // 4) ownerEmail enables a manual "send by email" link as a fallback.
+    // If no sender is configured, the app runs in demo mode.
     const CONFIG = {
       // 0 means "the coming December": current year if it is not over yet,
       // otherwise next year. Set an explicit year to pin the calendar.
       year: 0,
       formEndpoint: "",
       web3formsKey: "",
+      appsScriptUrl: "https://script.google.com/macros/s/AKfycbwlACmJK_Vz4WGvZ29qrHOFU0tlqefU8DW4aD-b789jvN_Ah-AoAy_x1ZVobRrwCQwyQw/exec",
+      ownerEmail: "konst.02@yandex.ru",
       eventName: "Приглашение на свидание"
     };
 
@@ -406,6 +430,8 @@
     const statusEl = document.getElementById("status");
     const doneDateEl = document.getElementById("done-date");
     const demoNote = document.getElementById("demo-note");
+    const manualCalendar = document.getElementById("manual-calendar");
+    const manualDone = document.getElementById("manual-done");
 
     let selectedDate = null;
 
@@ -497,6 +523,36 @@
       confirmBtn.disabled = false;
       statusEl.textContent = "";
       statusEl.classList.remove("is-error");
+      manualCalendar.hidden = true;
+    }
+
+    // ---------------------------------------------------------------------
+    // Manual fallback (mailto)
+    // ---------------------------------------------------------------------
+    function buildMailto(date) {
+      if (!CONFIG.ownerEmail) {
+        return "";
+      }
+      const subject = CONFIG.eventName + ": " + toLocalIso(date);
+      const body = "Дата: " + formatDate(date) + "\nСсылка: " + window.location.href;
+      return "mailto:" + encodeURIComponent(CONFIG.ownerEmail) +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(body);
+    }
+
+    function setManualLinks(calendarVisible, doneVisible) {
+      const href = selectedDate ? buildMailto(selectedDate) : "";
+
+      if (!href) {
+        manualCalendar.hidden = true;
+        manualDone.hidden = true;
+        return;
+      }
+
+      manualCalendar.href = href;
+      manualDone.href = href;
+      manualCalendar.hidden = !calendarVisible;
+      manualDone.hidden = !doneVisible;
     }
 
     // ---------------------------------------------------------------------
@@ -516,6 +572,7 @@
       screenCalendar.hidden = true;
       screenDone.hidden = false;
       document.querySelector(".app").scrollTop = 0;
+      setManualLinks(false, isDemo);
     }
 
     // ---------------------------------------------------------------------
@@ -535,6 +592,7 @@
     function showError(message) {
       statusEl.textContent = message;
       statusEl.classList.add("is-error");
+      setManualLinks(true, false);
     }
 
     function buildPayload(date, readableDate) {
@@ -552,12 +610,13 @@
       const hasFormEndpoint = CONFIG.formEndpoint.trim().length > 0 &&
         CONFIG.formEndpoint.indexOf("xxxx") === -1;
       const hasWeb3FormsKey = CONFIG.web3formsKey.trim().length > 10;
+      const hasAppsScript = CONFIG.appsScriptUrl.trim().length > 0;
 
       setBusy(true);
       statusEl.textContent = "";
       statusEl.classList.remove("is-error");
 
-      if (!hasFormEndpoint && !hasWeb3FormsKey) {
+      if (!hasFormEndpoint && !hasWeb3FormsKey && !hasAppsScript) {
         await new Promise(function (resolve) {
           window.setTimeout(resolve, DEMO_DELAY_MS);
         });
@@ -568,12 +627,21 @@
       const payload = buildPayload(date, readableDate);
       let url;
       let body;
+      let mode = "cors";
       let headers = {
         "Content-Type": "application/json",
         "Accept": "application/json"
       };
 
-      if (hasWeb3FormsKey) {
+      if (hasAppsScript) {
+        // Apps Script Web App does not answer CORS preflight requests, so the
+        // payload is sent as a "simple" text/plain request. The response is
+        // opaque: we know the request was delivered, not what it returned.
+        url = CONFIG.appsScriptUrl.trim();
+        headers = { "Content-Type": "text/plain;charset=utf-8" };
+        body = payload;
+        mode = "no-cors";
+      } else if (hasWeb3FormsKey) {
         url = "https://api.web3forms.com/submit";
         body = Object.assign({
           access_key: CONFIG.web3formsKey.trim(),
@@ -597,8 +665,14 @@
           method: "POST",
           headers: headers,
           body: JSON.stringify(body),
-          signal: controller.signal
+          signal: controller.signal,
+          mode: mode
         });
+
+        if (mode === "no-cors") {
+          showDone(readableDate, false);
+          return;
+        }
 
         let data = null;
         try {
