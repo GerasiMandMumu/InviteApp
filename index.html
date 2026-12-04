@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f3ee">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Приглашение</title>
+  <meta name="description" content="У меня к тебе важный вопрос. Открой ссылку и ответь.">
+  <meta property="og:title" content="У меня к тебе важный вопрос">
+  <meta property="og:description" content="Открой ссылку и ответь.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #f7f3ee;
+      --card: #fffdfa;
+      --ink: #2a2438;
+      --muted: #756b7d;
+      --accent: #b23a5b;
+      --accent-dark: #8f2b47;
+      --line: #e8dfd7;
+      --soft: #f3ece5;
+      --error: #b3261e;
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 10%, #f3d9df 0%, transparent 45%),
+        radial-gradient(circle at 85% 90%, #e5dff2 0%, transparent 50%),
+        var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [hidden] { display: none !important; }
+
+    .app {
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .card {
+      margin: auto;
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 28px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 18px 50px rgba(64, 43, 61, 0.12);
+      animation: rise 0.45s ease both;
+    }
+
+    /* Only opacity is animated on purpose: a transform here would turn .card
+       into a containing block for the position:fixed "No" button. */
+    @keyframes rise {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+
+    h1 { font-size: clamp(28px, 7vw, 38px); }
+    h2 { font-size: clamp(26px, 6.5vw, 34px); }
+
+    .sub {
+      margin: 14px 0 0;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .actions {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      height: 54px;
+      margin: 30px auto 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-yes {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 48%;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(178, 58, 91, 0.28);
+    }
+
+    .btn-yes:hover { background: var(--accent-dark); }
+
+    .btn-no {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 48%;
+      background: var(--soft);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      transition: left 0.12s ease, top 0.12s ease, transform 0.15s ease, background-color 0.15s ease;
+      z-index: 5;
+    }
+
+    .btn-no:hover { background: #eae0d7; }
+
+    .calendar-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 26px 0 12px;
+    }
+
+    .month {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .month-year {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weekdays,
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .weekdays {
+      margin-bottom: 6px;
+    }
+
+    .weekdays span {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .day {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1;
+      width: 100%;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: var(--soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .day-empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .day.is-past {
+      opacity: 0.35;
+      cursor: not-allowed;
+      background: transparent;
+      border-color: var(--line);
+    }
+
+    .day.is-selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 6px 14px rgba(178, 58, 91, 0.25);
+    }
+
+    @media (hover: hover) {
+      .day:not(.is-past):not(.is-selected):hover {
+        background: #eadfe6;
+        border-color: #ddcdd8;
+      }
+    }
+
+    .selected-label {
+      min-height: 22px;
+      margin: 16px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .confirm {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(178, 58, 91, 0.22);
+    }
+
+    .confirm:hover:not(:disabled) { background: var(--accent-dark); }
+
+    .confirm:disabled {
+      background: #d8ccd2;
+      color: #8d8089;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 20px;
+      margin: 12px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .status.is-error { color: var(--error); }
+
+    .done-date {
+      margin: 18px 0 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--soft);
+      font-size: 17px;
+      font-weight: 650;
+      text-align: center;
+    }
+
+    .note {
+      margin: 16px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .note code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: var(--accent-dark);
+    }
+
+    @media (max-width: 380px) {
+      .card { padding: 26px 18px; }
+      .days, .weekdays { gap: 4px; }
+      .day { border-radius: 9px; font-size: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="card">
+      <section id="screen-invite">
+        <p class="eyebrow">Приглашение</p>
+        <h1>Ты пойдёшь со мной на свидание?</h1>
+        <p class="sub">Выбери ответ. Если да — мы найдём удобный день в декабре.</p>
+
+        <div class="actions" id="actions">
+          <button class="btn btn-yes" id="yes" type="button">Да</button>
+          <button class="btn btn-no" id="no" type="button" tabindex="-1" aria-hidden="true">Нет</button>
+        </div>
+      </section>
+
+      <section id="screen-calendar" hidden>
+        <p class="eyebrow">Отлично</p>
+        <h2>Выбери день</h2>
+        <p class="sub">Отметь удобную дату — я получу уведомление на почту.</p>
+
+        <div class="calendar-head">
+          <span class="month">Декабрь</span>
+          <span class="month-year" id="year-label">2026</span>
+        </div>
+
+        <div class="weekdays" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="days" id="days" role="group" aria-label="Календарь на декабрь"></div>
+
+        <p class="selected-label" id="selected-label">Дата не выбрана</p>
+        <button class="btn confirm" id="confirm" type="button" disabled>Подтвердить</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="screen-done" hidden>
+        <p class="eyebrow">Готово</p>
+        <h2>Договорились!</h2>
+        <p class="sub">Я записал выбранную дату. До встречи в декабре.</p>
+        <p class="done-date" id="done-date"></p>
+        <p class="note" id="demo-note" hidden>
+          Демо-режим: письмо не отправлено. Чтобы включить реальную отправку, укажите
+          <code>formEndpoint</code> или <code>web3formsKey</code> в <code>CONFIG</code>.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    // ---------------------------------------------------------------------
+    // Configuration
+    // ---------------------------------------------------------------------
+    // 1) Formspree: create a form and paste its endpoint, e.g.
+    //    formEndpoint: "https://formspree.io/f/abcdwxyz"
+    // 2) Web3Forms: get an access key by email and paste it, e.g.
+    //    web3formsKey: "00000000-0000-0000-0000-000000000000"
+    // If both are empty, the app runs in demo mode and does not send email.
+    const CONFIG = {
+      // 0 means "the coming December": current year if it is not over yet,
+      // otherwise next year. Set an explicit year to pin the calendar.
+      year: 0,
+      formEndpoint: "",
+      web3formsKey: "",
+      eventName: "Приглашение на свидание"
+    };
+
+    const MONTH_INDEX = 11; // December, zero-based
+    const DEMO_DELAY_MS = 650;
+    const REQUEST_TIMEOUT_MS = 15000;
+
+    function resolveYear() {
+      if (CONFIG.year > 0) {
+        return CONFIG.year;
+      }
+      const now = new Date();
+      return now.getMonth() > MONTH_INDEX ? now.getFullYear() + 1 : now.getFullYear();
+    }
+
+    const YEAR = resolveYear();
+
+    // ---------------------------------------------------------------------
+    // Elements
+    // ---------------------------------------------------------------------
+    const screenInvite = document.getElementById("screen-invite");
+    const screenCalendar = document.getElementById("screen-calendar");
+    const screenDone = document.getElementById("screen-done");
+    const yesBtn = document.getElementById("yes");
+    const noBtn = document.getElementById("no");
+    const daysEl = document.getElementById("days");
+    const yearLabel = document.getElementById("year-label");
+    const selectedLabel = document.getElementById("selected-label");
+    const confirmBtn = document.getElementById("confirm");
+    const statusEl = document.getElementById("status");
+    const doneDateEl = document.getElementById("done-date");
+    const demoNote = document.getElementById("demo-note");
+
+    let selectedDate = null;
+
+    // ---------------------------------------------------------------------
+    // Date helpers
+    // ---------------------------------------------------------------------
+    function pad2(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function toLocalIso(date) {
+      return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+    }
+
+    function formatDate(date) {
+      const text = date.toLocaleDateString("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        weekday: "long"
+      });
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function getMinDate() {
+      const today = new Date();
+      if (today.getFullYear() === YEAR && today.getMonth() === MONTH_INDEX) {
+        return new Date(YEAR, MONTH_INDEX, today.getDate());
+      }
+      return new Date(YEAR, MONTH_INDEX, 1);
+    }
+
+    // ---------------------------------------------------------------------
+    // Calendar
+    // ---------------------------------------------------------------------
+    function renderCalendar() {
+      yearLabel.textContent = String(YEAR);
+      daysEl.innerHTML = "";
+
+      const firstDay = new Date(YEAR, MONTH_INDEX, 1);
+      const offset = (firstDay.getDay() + 6) % 7; // Monday-first grid
+      const daysInMonth = new Date(YEAR, MONTH_INDEX + 1, 0).getDate();
+      const minDate = getMinDate();
+
+      for (let i = 0; i < offset; i += 1) {
+        const empty = document.createElement("span");
+        empty.className = "day day-empty";
+        empty.setAttribute("aria-hidden", "true");
+        daysEl.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = new Date(YEAR, MONTH_INDEX, day);
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "day";
+        button.textContent = String(day);
+        button.dataset.date = toLocalIso(date);
+        button.setAttribute("aria-label", formatDate(date));
+        button.setAttribute("aria-pressed", "false");
+
+        if (date < minDate) {
+          button.disabled = true;
+          button.classList.add("is-past");
+          button.setAttribute("aria-label", formatDate(date) + " — дата уже прошла");
+        } else {
+          button.addEventListener("click", function () {
+            selectDate(date, button);
+          });
+        }
+
+        daysEl.appendChild(button);
+      }
+    }
+
+    function selectDate(date, button) {
+      selectedDate = date;
+
+      daysEl.querySelectorAll(".day.is-selected").forEach(function (el) {
+        el.classList.remove("is-selected");
+        el.setAttribute("aria-pressed", "false");
+      });
+
+      button.classList.add("is-selected");
+      button.setAttribute("aria-pressed", "true");
+
+      selectedLabel.textContent = formatDate(date);
+      confirmBtn.disabled = false;
+      statusEl.textContent = "";
+      statusEl.classList.remove("is-error");
+    }
+
+    // ---------------------------------------------------------------------
+    // Navigation
+    // ---------------------------------------------------------------------
+    function openCalendar() {
+      screenInvite.hidden = true;
+      screenDone.hidden = true;
+      screenCalendar.hidden = false;
+      document.querySelector(".app").scrollTop = 0;
+      renderCalendar();
+    }
+
+    function showDone(readableDate, isDemo) {
+      doneDateEl.textContent = readableDate;
+      demoNote.hidden = !isDemo;
+      screenCalendar.hidden = true;
+      screenDone.hidden = false;
+      document.querySelector(".app").scrollTop = 0;
+    }
+
+    // ---------------------------------------------------------------------
+    // Submission
+    // ---------------------------------------------------------------------
+    function setBusy(isBusy) {
+      if (isBusy) {
+        confirmBtn.dataset.idleLabel = confirmBtn.textContent;
+        confirmBtn.textContent = "Отправляю…";
+        confirmBtn.disabled = true;
+      } else {
+        confirmBtn.textContent = confirmBtn.dataset.idleLabel || "Подтвердить";
+        confirmBtn.disabled = !selectedDate;
+      }
+    }
+
+    function showError(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("is-error");
+    }
+
+    function buildPayload(date, readableDate) {
+      return {
+        event: CONFIG.eventName,
+        date: toLocalIso(date),
+        date_readable: readableDate,
+        page: window.location.href,
+        submitted_at: new Date().toISOString()
+      };
+    }
+
+    async function submitDate(date) {
+      const readableDate = formatDate(date);
+      const hasFormEndpoint = CONFIG.formEndpoint.trim().length > 0 &&
+        CONFIG.formEndpoint.indexOf("xxxx") === -1;
+      const hasWeb3FormsKey = CONFIG.web3formsKey.trim().length > 10;
+
+      setBusy(true);
+      statusEl.textContent = "";
+      statusEl.classList.remove("is-error");
+
+      if (!hasFormEndpoint && !hasWeb3FormsKey) {
+        await new Promise(function (resolve) {
+          window.setTimeout(resolve, DEMO_DELAY_MS);
+        });
+        showDone(readableDate, true);
+        return;
+      }
+
+      const payload = buildPayload(date, readableDate);
+      let url;
+      let body;
+      let headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      };
+
+      if (hasWeb3FormsKey) {
+        url = "https://api.web3forms.com/submit";
+        body = Object.assign({
+          access_key: CONFIG.web3formsKey.trim(),
+          subject: CONFIG.eventName + ": " + toLocalIso(date),
+          from_name: CONFIG.eventName
+        }, payload);
+      } else {
+        url = CONFIG.formEndpoint.trim();
+        body = Object.assign({
+          _subject: CONFIG.eventName + ": " + toLocalIso(date)
+        }, payload);
+      }
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(function () {
+        controller.abort();
+      }, REQUEST_TIMEOUT_MS);
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (parseError) {
+          data = null;
+        }
+
+        if (!response.ok || (data && data.success === false)) {
+          throw new Error("Request failed");
+        }
+
+        showDone(readableDate, false);
+      } catch (error) {
+        setBusy(false);
+        if (error && error.name === "AbortError") {
+          showError("Сервер долго не отвечает. Проверьте интернет и попробуйте ещё раз.");
+        } else {
+          showError("Не получилось отправить. Проверьте интернет и попробуйте ещё раз.");
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Runaway "No" button
+    // ---------------------------------------------------------------------
+    const DODGE_DISTANCE = 28; // px around the button that triggers the escape
+    const CURSOR_CLEARANCE = 70; // new spot must be at least this far from the pointer
+
+    function pinNoButton() {
+      if (getComputedStyle(noBtn).position === "fixed") {
+        return;
+      }
+      const rect = noBtn.getBoundingClientRect();
+      noBtn.style.position = "fixed";
+      noBtn.style.right = "auto";
+      noBtn.style.bottom = "auto";
+      noBtn.style.left = rect.left + "px";
+      noBtn.style.top = rect.top + "px";
+      noBtn.style.width = rect.width + "px";
+      noBtn.style.height = rect.height + "px";
+      noBtn.style.margin = "0";
+      noBtn.style.zIndex = "50";
+    }
+
+    function moveNoButton(pointerX, pointerY) {
+      pinNoButton();
+
+      const rect = noBtn.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      const pad = 12;
+      const maxX = Math.max(pad, window.innerWidth - width - pad);
+      const maxY = Math.max(pad, window.innerHeight - height - pad);
+      const yesRect = yesBtn.getBoundingClientRect();
+
+      let x = pad;
+      let y = pad;
+
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        x = pad + Math.random() * Math.max(0, maxX - pad);
+        y = pad + Math.random() * Math.max(0, maxY - pad);
+
+        const overlapsYes =
+          x < yesRect.right + 12 &&
+          x + width > yesRect.left - 12 &&
+          y < yesRect.bottom + 12 &&
+          y + height > yesRect.top - 12;
+
+        if (overlapsYes) {
+          continue;
+        }
+
+        if (typeof pointerX === "number" && typeof pointerY === "number") {
+          const nearestX = Math.min(Math.max(pointerX, x), x + width);
+          const nearestY = Math.min(Math.max(pointerY, y), y + height);
+          const distance = Math.hypot(pointerX - nearestX, pointerY - nearestY);
+          if (distance < CURSOR_CLEARANCE) {
+            continue;
+          }
+        }
+
+        break;
+      }
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top = y + "px";
+    }
+
+    function distanceToNoButton(pointerX, pointerY) {
+      const rect = noBtn.getBoundingClientRect();
+      const nearestX = Math.min(Math.max(pointerX, rect.left), rect.right);
+      const nearestY = Math.min(Math.max(pointerY, rect.top), rect.bottom);
+      return Math.hypot(pointerX - nearestX, pointerY - nearestY);
+    }
+
+    function keepNoButtonInView() {
+      if (getComputedStyle(noBtn).position !== "fixed") {
+        return;
+      }
+      const rect = noBtn.getBoundingClientRect();
+      const pad = 8;
+      const maxX = Math.max(pad, window.innerWidth - rect.width - pad);
+      const maxY = Math.max(pad, window.innerHeight - rect.height - pad);
+      noBtn.style.left = Math.min(Math.max(pad, rect.left), maxX) + "px";
+      noBtn.style.top = Math.min(Math.max(pad, rect.top), maxY) + "px";
+    }
+
+    // Escape on approach (mouse), before the tap lands (touch/pen) and on a
+    // stray click. pointermove avoids escaping on load when the cursor simply
+    // happens to rest where the button is rendered.
+    document.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") {
+        return;
+      }
+      if (distanceToNoButton(event.clientX, event.clientY) < DODGE_DISTANCE) {
+        moveNoButton(event.clientX, event.clientY);
+      }
+    });
+
+    noBtn.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      moveNoButton(event.clientX, event.clientY);
+    });
+
+    noBtn.addEventListener("click", function (event) {
+      event.preventDefault();
+      moveNoButton(event.clientX, event.clientY);
+    });
+
+    window.addEventListener("resize", keepNoButtonInView);
+    window.addEventListener("orientationchange", function () {
+      window.setTimeout(keepNoButtonInView, 150);
+    });
+
+    // ---------------------------------------------------------------------
+    // Wire up
+    // ---------------------------------------------------------------------
+    yesBtn.addEventListener("click", openCalendar);
+
+    confirmBtn.addEventListener("click", function () {
+      if (!selectedDate) {
+        return;
+      }
+      submitDate(selectedDate);
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
